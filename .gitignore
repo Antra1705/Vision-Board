@@ -1,0 +1,30 @@
+# Personal: never publish these
+private/
+previews/
+My 2027 Plan.md
+bloom-backup-*.json
+bloom-health.txt
+
+# Secret keys and passwords
+.env
+.env.*
+*.pem
+*.key
+*secret*
+
+# Made by hosting and database tools
+.netlify/
+.vercel/
+supabase/.temp/
+supabase/.branches/
+node_modules/
+
+# Computer and editor files
+.DS_Store
+.vscode/
+.idea/
+*.log
+*.swp
+
+# Keep app/js/config.js in Git. Its publishable key is meant to be public,
+# and the website needs it. Never put a secret key in it.

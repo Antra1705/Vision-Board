@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bloom</title>
+<meta name="description" content="A private yearly planner that blooms as you make progress.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#fff9f4">
+<!-- Only this site's own scripts may run, and the only place data can go is the account database in js/config.js. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bloom">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="scene" aria-hidden="true"><i class="wash a"></i><i class="wash b"></i><i class="wash c"></i><svg class="cloud-art a" viewBox="0 0 220 80" aria-hidden="true"><path d="M30 70a24 24 0 0 1 4-47a36 36 0 0 1 66-6a30 30 0 0 1 52 12a21 21 0 0 1 34 41Z"/></svg><svg class="cloud-art b" viewBox="0 0 220 80" aria-hidden="true"><path d="M30 70a24 24 0 0 1 4-47a36 36 0 0 1 66-6a30 30 0 0 1 52 12a21 21 0 0 1 34 41Z"/></svg><svg class="cloud-art c" viewBox="0 0 220 80" aria-hidden="true"><path d="M30 70a24 24 0 0 1 4-47a36 36 0 0 1 66-6a30 30 0 0 1 52 12a21 21 0 0 1 34 41Z"/></svg><div class="hill a"><svg viewBox="0 0 2400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 90q150 -90 300 0t300 0q150 -90 300 0t300 0q150 -90 300 0t300 0q150 -90 300 0t300 0V200H0Z"/></svg></div><div class="hill b"><svg viewBox="0 0 2400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120q150 -70 300 0t300 0q150 -70 300 0t300 0q150 -70 300 0t300 0q150 -70 300 0t300 0V200H0Z"/></svg></div><div class="hill c"><svg viewBox="0 0 2400 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150q150 -50 300 0t300 0q150 -50 300 0t300 0q150 -50 300 0t300 0q150 -50 300 0t300 0V200H0Z"/></svg></div></div>
+<canvas id="wind" aria-hidden="true"></canvas>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<div id="tip" class="tip" role="tooltip"></div>
+<input id="file" type="file" accept=".json,application/json" hidden>
+<input id="steps" type="file" accept=".txt,text/plain" hidden>
+<noscript>Bloom needs JavaScript to run.</noscript>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
+<script src="js/art.js"></script>
+<script src="js/look.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/water.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/pages.js"></script>
+<script src="js/actions.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
