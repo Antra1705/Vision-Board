@@ -1,4 +1,3 @@
-'use strict';
 /* Every illustration is drawn with the theme's own colours, so it follows light and dark mode. */
 
 const flower = (x, y, s, c, o = 1, r = (x * 7) % 72) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r})" opacity="${o}">${[0, 72, 144, 216, 288].map(a => `<path transform="rotate(${a})" d="M0-2C-7-7-8-17-3-22L0-19L3-22C8-17 7-7 0-2Z" fill="${c}"/>`).join('')}<circle r="3" fill="var(--gold)"/></g>`;
@@ -8,13 +7,6 @@ const leaf = (x, y, r, s = 1, c = 'var(--leaf)') => `<ellipse cx="0" cy="0" rx="
 
 /* The sakura tree. The sun follows the real time of day and the moon comes out at night. */
 const TREE = [[292, 62, 1], [330, 48, 1.15], [374, 26, 1], [402, 62, 1.25], [424, 122, 1.1], [452, 98, .9], [470, 56, 1.2], [506, 50, 1.3], [536, 138, 1], [552, 88, 1.15], [574, 28, 1.3], [350, 66, .8]];
-function heroArt() {
-  const h = new Date().getHours() + new Date().getMinutes() / 60, day = h >= 5.5 && h < 18.5, y = 158 - 84 * Math.sin(Math.PI * clamp((h - 5.5) / 13));
-  const sky = day ? `<circle class="glow" cx="470" cy="${y.toFixed(0)}" r="58" fill="var(--gold)" opacity=".28"/>` : `<path d="M476 58A36 36 0 1 0 512 108A32 32 0 1 1 476 58Z" fill="var(--gold)" opacity=".8"/>` + [[316, 118, .8], [366, 96, .6], [398, 156, .9], [574, 160, .7], [506, 172, .6]].map((s, i) => `<g class="star" style="--i:${i}">${sparkle(...s)}</g>`).join('');
-  return `<svg class="hero-art" viewBox="0 0 600 210" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" ${at('shake')}><rect width="600" height="210" fill="transparent"/><g class="sun">${sky}</g><g class="tree"><g class="sway"><g fill="none" stroke="var(--bark)" stroke-linecap="round"><path d="M610 18C540 30 500 62 420 58S330 40 290 62" stroke-width="7"/><path d="M500 50C480 84 450 100 424 120M430 58C410 36 392 28 372 24M560 28C556 70 540 100 536 136" stroke-width="3.5"/></g>${TREE.map((p, i) => `<g class="fl" style="--i:${i}">${flower(...p, i % 3 ? 'var(--p1)' : 'var(--p2)')}</g>`).join('')}</g>${[[340, 60], [480, 66], [420, 118], [560, 96], [380, 34], [520, 58]].map((p, i) => `<g class="fall" style="--i:${i}">${petal(p[0], p[1], p[0] % 90)}</g>`).join('')}</g></svg>`;
-}
-
-/* ---------- Vision board scenes, 400 x 500 ---------- */
 const person = (x, y, s, dress, long, tall = 1) => `<g transform="translate(${x} ${y}) scale(${s} ${s * tall})">${dress === 'skirt' ? '<path d="M-13-62Q0-68 13-62L16-30L24 4H-24L-16-30Z" fill="var(--cloth1)"/>' : '<path d="M-15-62Q0-68 15-62L15-26H-15Z" fill="var(--cloth2)"/><path d="M-14-28H14L13 4H3L0-14L-3 4H-13Z" fill="var(--deep)"/>'}<path d="M-6 3v12M6 3v12" stroke="var(--deep)" stroke-width="6" stroke-linecap="round"/><circle cy="-78" r="12" fill="var(--hair)"/>${long ? '<path d="M-12-80Q-15-52-9-44H9Q15-52 12-80Z" fill="var(--hair)"/>' : ''}</g>`;
 const windowPane = (x, y, w, h, inner) => `<g><rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="6" fill="var(--paper)"/><svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${inner}</svg><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}" stroke="var(--paper)" stroke-width="7"/></g>`;
 const laptop = (x, y, s, screen) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-92" y="-122" width="184" height="118" rx="10" fill="var(--deep)"/><rect x="-84" y="-114" width="168" height="102" rx="4" fill="var(--paper)"/>${screen}<path d="M-112-4H112L120 6Q120 10 114 10H-114Q-120 10-120 6Z" fill="var(--metal)"/><path d="M-18-4h36v3q0 3-4 3h-28q-4 0-4-3Z" fill="var(--deep)" opacity=".3"/></g>`;
@@ -42,35 +34,14 @@ const SCENES = {
     <g transform="translate(200 408) rotate(5)"><rect x="-112" y="-24" width="224" height="48" rx="8" fill="var(--paper)"/><ellipse cx="112" cy="0" rx="13" ry="24" fill="var(--a3)"/><ellipse cx="112" cy="0" rx="6" ry="12" fill="var(--paper)"/><rect x="-22" y="-26" width="30" height="52" fill="var(--acc)"/><path d="M-7 0L-40 52L-20 46L-12 62L2 8ZM-7 0L30 48L10 46L4 62L-12 8Z" fill="var(--acc)"/><circle cx="-7" r="12" fill="var(--p2)"/></g>` + flower(66, 92, 1.7, 'var(--p2)') + flower(104, 58, 1.1, 'var(--p1)') + flower(338, 84, 1.4, 'var(--p1)') + flower(56, 330, 1.2, 'var(--p1)') + flower(352, 322, 1.7, 'var(--p2)') + petal(292, 60, 30) + petal(44, 196, 70, 'var(--p1)') + petal(366, 210, 10) + petal(96, 466, 50) + petal(320, 474, 20, 'var(--p1)') + sparkle(160, 50, 1.5) + sparkle(316, 380, 1.2) + sparkle(84, 398, 1.1) },
   bloom: { name: 'Blossoms', d: () => `<rect width="400" height="500" fill="var(--a2)"/><circle cx="250" cy="170" r="110" fill="var(--gold)" opacity=".3"/><g fill="none" stroke="var(--bark)" stroke-linecap="round"><path d="M-10 420C90 380 130 300 210 260S330 150 410 130" stroke-width="13"/><path d="M130 328C120 260 150 210 140 160M250 236C290 270 330 280 360 320" stroke-width="7"/></g>` + [[60, 392], [110, 344], [140, 160], [136, 220], [176, 282], [214, 256], [262, 214], [300, 176], [340, 156], [380, 134], [300, 274], [358, 320], [124, 280], [160, 130], [330, 296]].map((p, i) => flower(p[0], p[1], 1.6 + (i % 3) * .4, i % 3 ? 'var(--p1)' : 'var(--p2)')).join('') + petal(90, 460) + petal(240, 420, 60) + petal(320, 440, 10, 'var(--p1)') + petal(200, 350, 40) }
 };
-const sceneArt = k => { const s = SCENES[k] || SCENES.bloom; return `<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${s.name}">${s.d()}</svg>`; };
 
-/* ---------- The branch: one blossom per goal, opening as real progress is made ---------- */
-function blossom(p, faded) {
-  const c = p >= 1 ? 'var(--p2)' : 'var(--p1)';
-  if (faded) return `<circle r="7" fill="var(--bg)" stroke="var(--bark)" stroke-width="2" stroke-dasharray="3 3"/>`;
-  if (p <= 0) return `<path d="M0 8C-8 4-8-8 0-15C8-8 8 4 0 8Z" fill="var(--p2)"/><path d="M-6 4Q0 12 6 4L4 11H-4Z" fill="var(--leaf)"/>`;
-  const k = .62 + .75 * p, w = .5 + .5 * p;
-  return `<g transform="scale(${k})">${[0, 72, 144, 216, 288].map(a => `<path transform="rotate(${a}) scale(${w} 1)" d="M0-2C-8-7-9-17-3-22L0-19L3-22C9-17 8-7 0-2Z" fill="${c}"/>`).join('')}<circle r="3.4" fill="var(--gold)"/></g>`;
-}
-function branchArt(goals, tall) {
-  const n = Math.max(1, goals.length), W = tall ? 360 : 1000, H = tall ? Math.max(420, n * 54 + 60) : 296;
-  const at = t => tall ? [180 + Math.sin(t * 7) * 26, H - 20 - t * (H - 60)] : [20 + t * 950, 164 - t * 34 + Math.sin(t * 6.5) * 22];
-  let main = ''; for (let i = 0; i <= 50; i++) { const p = at(i / 50); main += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
-  const twigs = [], blooms = [];
-  goals.forEach((g, i) => {
-    const t = (i + .55) / n, a = at(t), side = i % 2 ? 1 : -1, q = Calc.goal(g), off = Calc.locked(g) || g.status === 'paused';
-    const b = tall ? [a[0] + side * 44, a[1] - 14] : [a[0] + 14, a[1] + side * (40 + (i % 4 > 1 ? 10 : 0))];
-    twigs.push(`<path pathLength="1" d="M${a[0]} ${a[1]}Q${tall ? a[0] + side * 24 : a[0] + 2} ${tall ? a[1] - 2 : a[1] + side * 22} ${b[0]} ${b[1]}"/>`);
-    const label = esc(g.short || g.title), pc = Math.round(q * 100), state = Calc.locked(g) ? 'locked' : g.status === 'paused' ? 'paused' : pc + '%';
-    const tx = tall ? `x="${side * 34}" y="0" text-anchor="${side > 0 ? 'start' : 'end'}"` : `y="${side > 0 ? 46 : -51}" text-anchor="middle"`;
-    const ty = tall ? `x="${side * 34}" y="17" text-anchor="${side > 0 ? 'start' : 'end'}"` : `y="${side > 0 ? 62 : -35}" text-anchor="middle"`;
-    blooms.push(`<a href="#goal/${esc(g.id)}" class="bl" aria-label="${esc(g.title)}, ${state}"><g transform="translate(${b[0].toFixed(1)} ${b[1].toFixed(1)})"><circle r="30" fill="transparent"/><g class="bl-f"><g class="bl-in" style="--i:${i}"><g class="${off ? '' : 'bl-s'}">${blossom(q, off)}</g></g></g><text ${tx} class="bl-n">${label}</text><text ${ty} class="bl-p">${state}</text></g></a>`);
-  });
-  return `<svg class="branch" viewBox="0 0 ${W} ${H}" role="group" aria-label="Your goals as blossoms on a branch"><g class="grow-line" fill="none" stroke="var(--bark)" stroke-linecap="round" stroke-linejoin="round"><path pathLength="1" d="${main}" stroke-width="7"/><g stroke-width="3">${twigs.join('')}</g></g>${blooms.join('')}</svg>`;
-}
 
-/* ---------- Small line icons ---------- */
+
 const ICONS = {
+ study:'M2 8l10-5 10 5-10 5zM6 10v6q6 6 12 0v-6M22 8v9',
+ focus:'M12 3a9 9 0 1 1-.01 0M12 7v5l4 2',
+ garden:'M12 22V12Q2 13 3 4Q12 4 12 12Q12 3 21 3Q21 12 12 12',
+ career:'M2 7h20v13H2zM8 7V4h8v3M2 12q10 4 20 0M12 12v4',
   home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z', vision: 'M4 5h7v9H4zM13 5h7v5h-7zM13 12h7v7h-7zM4 16h7v3H4z', goals: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
   habits: 'M5 12l4 4 10-10', month: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', week: 'M4 5v14M9.3 5v14M14.6 5v14M20 5v14', day: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
   college: 'M12 5L2 10l10 5 10-5zM6 12.500V17c2.500 2.500 9.500 2.500 12 0v-4.500M22 10v6',
@@ -78,4 +49,5 @@ const ICONS = {
   journal: 'M6 3h12v18H6zM6 3v18M10 8h5M10 12h5', wins: 'M7 4h10v5a5 5 0 0 1-10 0zM7 5H4c0 4 1 5 3 5M17 5h3c0 4-1 5-3 5M12 14v4M8 21h8M9 18h6', insights: 'M5 20V11M12 20V4M19 20v-6', settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 4.500v5M9 14.500v5',
   edit: 'M4 20l1-4L16 5l3 3L8 19z', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', x: 'M6 6l12 12M18 6L6 18', left: 'M15 5l-7 7 7 7', right: 'M9 5l7 7-7 7', star: 'M12 4l2.300 5 5.500.6-4.100 3.700 1.200 5.400L12 16l-4.900 2.700 1.200-5.400-4.100-3.700 5.500-.6z', lock: 'M6 11h12v9H6zM9 11V8a3 3 0 0 1 6 0v3', more: 'M5 12h.01M12 12h.01M19 12h.01', heart: 'M12 20C4 14 3 10 4.500 7.500 6.500 4 10.500 5 12 8c1.500-3 5.500-4 7.500-.5C21 10 20 14 12 20z'
 };
-const icon = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[n] || ''}"/></svg>`;
+
+export {SCENES,TREE,ICONS}

@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#fff9f4">
 <!-- Only this site's own scripts may run, and the only place data can go is the account database in js/config.js. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co; form-action 'none'; base-uri 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Bloom">
@@ -29,17 +29,5 @@
 <input id="file" type="file" accept=".json,application/json" hidden>
 <input id="steps" type="file" accept=".txt,text/plain" hidden>
 <noscript>Bloom needs JavaScript to run.</noscript>
-<script src="js/config.js"></script>
-<script src="js/store.js"></script>
-<script src="js/art.js"></script>
-<script src="js/look.js"></script>
-<script src="js/ui.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/water.js"></script>
-<script src="js/sync.js"></script>
-<script src="js/cloud.js"></script>
-<script src="js/pages.js"></script>
-<script src="js/actions.js"></script>
-<script src="js/main.js"></script>
-</body>
-</html>
+<script src="build/bloom.js"></script>
+</body></html>

@@ -1,5 +1,7 @@
-'use strict';
-/* Movement that belongs to the whole app: petals on the wind, tilting pictures, counting numbers.
+import {calm,$,petals,toast} from './ui.jsx'
+import {S,clamp,Calc,D} from './store.js'
+
+/* Movement that belongs to the whole app: petals on the wind, tilting pictures, numbers.
    Everything here switches off for people whose device asks for reduced motion. */
 
 /* ---------- Things drifting behind the cards. The pointer and scrolling are the wind. ---------- */
@@ -14,7 +16,7 @@ const DRIFT = {
 const Wind = {
   c: null, idle: false, l: [], x: 0, y: 0, raf: 0, last: 0,
   on: () => !calm() && !Wind.idle && !document.hidden && !!Wind.kind(),
-  kind: () => DRIFT[S ? S.settings.scene : 'petals'],
+  kind: () => DRIFT[S?.settings.seasons && DRIFT[S.settings.scene] ? ['snow','petals','bubbles','leaves'][Math.floor(((new Date().getMonth()+1)%12)/3)] : S ? S.settings.scene : 'petals'],
   size() { const k = Math.min(devicePixelRatio || 1, 1.5), c = Wind.c; c.width = innerWidth * k; c.height = innerHeight * k; c.getContext('2d').setTransform(k, 0, 0, k, 0, 0); },
   one(top) { const z = .45 + Math.random() * .55; return { x: Math.random() * innerWidth, y: top ? -30 : Math.random() * innerHeight, z, a: Math.random() * 6.28, s: (Math.random() - .5) * 1.6, f: Math.random() * 6.28, c: Math.floor(Math.random() * 3) }; },
   colours() { const s = getComputedStyle(document.documentElement); Wind.cols = (Wind.kind() || DRIFT.petals).cols.map(v => s.getPropertyValue(v).trim()); },
@@ -58,15 +60,18 @@ addEventListener('pointermove', e => {
 }, { passive: true });
 document.addEventListener('pointerleave', upright);
 
-/* ---------- Arriving on a page: pieces rise one after another and numbers count up ---------- */
+/* ---------- Arriving on a page: pieces rise one after another and numbers fade in ---------- */
 function arrive() {
   const m = $('#main'); if (!m || calm()) return;
   [...m.querySelectorAll('.hero,.branch-wrap,.card,.pin,.letter')].forEach((e, i) => e.style.setProperty('--i', Math.min(i, 9)));
-  [...m.querySelectorAll('.big.num,.ring span')].forEach(e => {
-    const end = e.textContent, k = end.match(/^(\d+)(%?)$/); if (!k || +k[1] < 2) return; const t0 = performance.now();
-    const step = t => { const q = clamp((t - t0) / 800); e.textContent = q < 1 ? Math.round(k[1] * (1 - (1 - q) ** 3)) + k[2] : end; if (q < 1 && e.isConnected) requestAnimationFrame(step); }; requestAnimationFrame(step);
-  });
+  // React owns the text nodes, including the separate number and percent sign.
+  // Replacing textContent here detached those nodes and froze later updates.
+  for (const el of m.querySelectorAll('.big.num,.ring span')) {
+    el.animate?.([{ opacity: 0.55 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+  }
 }
 /* Everything planned for today is ticked. */
 const dayDone = () => { if (!S) return false; const x = Calc.day(D.today()); return x.total > 0 && x.done >= x.total; };
 function celebrate() { petals(0, 0, 80, true); toast("Everything for today is done. Rest well, you've earned it."); }
+
+export {Wind,arrive,dayDone,celebrate}

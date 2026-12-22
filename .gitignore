@@ -28,3 +28,15 @@ node_modules/
 
 # Keep app/js/config.js in Git. Its publishable key is meant to be public,
 # and the website needs it. Never put a secret key in it.
+
+# React bundle and publishable site
+/app/build/
+/app/dist/
+
+# Independent private Sites source repository
+/bloom-hosted/
+
+# Machine-specific setup, live site settings, and personal planner checks
+/Connect Bloom.command
+/supabase/config.toml
+/app/tests/semester.test.mjs

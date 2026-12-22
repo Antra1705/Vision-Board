@@ -1,4 +1,8 @@
-'use strict';
+import {same, merge3} from './merge.js'
+import {Cloud} from './cloud.js'
+import {toast} from './ui.jsx'
+import {render} from './main.jsx'
+
 /* Dates, saved state, and every number derived from real actions. */
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -65,6 +69,7 @@ function normalise(raw) {
 }
 
 let S = null;
+function replacePlanner(plan) { S = plan; }
 function loadState() {
   try { const t = localStorage.getItem(KEY); S = t ? normalise(JSON.parse(t)) : null; }
   catch (err) { console.error(err); S = null; if (localStorage.getItem(KEY)) localStorage.setItem(KEY + '.damaged', localStorage.getItem(KEY)); }
@@ -76,34 +81,12 @@ function saveState() {
 /* Every change goes through commit: change, save, redraw. */
 function commit(fn, msg, undo) {
   const before = undo ? JSON.stringify(S) : null;
-  fn(S); const after = undo ? JSON.stringify(S) : null; saveState(); render();
+  fn(S); const after = undo ? JSON.stringify(S) : null; const saved = saveState(); render();
   /* Undo takes back this one change and keeps anything that arrived since. */
-  if (msg) toast(msg, before && (() => { S = normalise(merge3(JSON.parse(after), JSON.parse(before), S)); saveState(); render(); }));
+  if (saved && msg) toast(typeof msg === "function" ? msg() : msg, before && (() => { S = normalise(merge3(JSON.parse(after), JSON.parse(before), S)); saveState(); render(); }));
 }
 const find = (list, id) => list.find(x => x.id === id);
 const drop = (list, id) => { const i = list.findIndex(x => x.id === id); if (i >= 0) list.splice(i, 1); };
-
-/* ---------- Merging two versions that both started from the same base ---------- */
-function same(a, b) {
-  if (a === b) return true; if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
-  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
-  for (const k in a) if (!same(a[k], b[k])) return false; for (const k in b) if (b[k] !== undefined && a[k] === undefined) return false; return true;
-}
-function merge3(b, m, t, key) {
-  if (same(m, t)) return m; if (same(m, b)) return t; if (same(t, b)) return m;
-  if (m === undefined) return t; if (t === undefined) return m;      // A change beats a deletion, so nothing written is lost.
-  if (Array.isArray(m) && Array.isArray(t)) {
-    const B = Array.isArray(b) ? b : [], all = [...m, ...t];
-    if (all.every(x => x === null || typeof x !== 'object')) return [...m.filter(x => t.includes(x) || !B.includes(x)), ...t.filter(x => !m.includes(x) && !B.includes(x))];
-    if (!all.every(x => x && x.id)) return m;
-    const ids = l => l.map(x => x.id), order = (x, y) => { const X = ids(x), Y = ids(y); return same(X.filter(i => Y.includes(i)), Y.filter(i => X.includes(i))); };
-    const lead = !order(t, B) && order(m, B) ? t : m, rest = ids(lead === t ? m : t), out = ids(lead); rest.forEach((id, i) => { if (!out.includes(id)) out.splice(i ? out.indexOf(rest[i - 1]) + 1 : 0, 0, id); });
-    return out.map(id => merge3(find(B, id), find(m, id), find(t, id))).filter(x => x !== undefined);
-  }
-  if (m && t && typeof m === 'object' && typeof t === 'object' && !Array.isArray(m) && !Array.isArray(t)) { const o = {}, B = b && typeof b === 'object' ? b : {}; for (const k of new Set([...Object.keys(t), ...Object.keys(m)])) { const v = merge3(B[k], m[k], t[k], k); if (v !== undefined) o[k] = v; } return o; }
-  if (typeof m === 'number' && typeof t === 'number') { if (key === 'water') return b === undefined ? Math.max(m, t) : Math.max(0, Math.round((m + t - b) * 1000) / 1000); if (key === 'steps' || key === 'move') return Math.max(m, t); }
-  return m;
-}
 
 /* ---------- Photos (IndexedDB, because they are too big for localStorage) ---------- */
 const Photos = {
@@ -133,6 +116,7 @@ function applyAdd(d) {
   (d.actions || []).forEach(({ goalId, action }) => { const g = find(S.goals, goalId); if (g && !find(g.actions, action.id)) g.actions.push(action); });
   S.classes.forEach(c => { if (d.names && d.names[c.title]) c.title = d.names[c.title]; });
   if (d.auto) S.habits.forEach(h => { if (d.auto[h.id] && !h.auto) h.auto = d.auto[h.id]; });
+  if (d.semester && !S.settings.semester && Array.isArray(d.semester.courses) && Number.isFinite(d.semester.target)) S.settings.semester = d.semester;
   if (d.labels) { S.settings.trackers.forEach(x => { if (d.labels[x.id]) x.l = d.labels[x.id]; }); Object.assign(S.settings.names, d.names2); }
   /* Suggested dates only fill steps that have none yet. */
   S.goals.forEach(g => g.actions.forEach(a => { if (d.dates && d.dates[a.id] && !a.due && !a.done) a.due = d.dates[a.id]; }));
@@ -259,3 +243,5 @@ const Calc = {
   },
   pot: p => S.money.tx.filter(t => t.type === 'saved' && t.potId === p.id).reduce((a, t) => a + num(t.amount), 0)
 };
+
+export {commit,find,uid,drop,S,Calc,D,num,DAYS,readVtop,same,clamp,saveState,Photos,replacePlanner,blank,KEY,applyAdd,normalise,loadState,merge3}

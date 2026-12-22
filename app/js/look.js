@@ -1,4 +1,5 @@
-'use strict';
+import {clamp,S} from './store.js'
+
 /* Each person's own colours. Sakura is the original. Any other colour turns the whole palette, artwork included,
    and then checks that text is still easy to read. */
 
@@ -26,8 +27,10 @@ const Look = {
     fix('ink', ['bg', 'card'], 7); fix('soft', ['bg', 'card', 'a1'], 4.6); fix('acc', ['bg', 'card', 'on'], 4.5); fix('acc2', ['bg', 'card', 'a1'], 4.6); return out;
   },
   apply(dark) {
-    const s = S ? S.settings : {}, tint = /^#[0-9a-f]{6}$/i.test(s.tint) ? s.tint : '', f = FONTS[s.font] || FONTS.elegant, key = [dark, tint, s.font].join(); if (key === Look.now) return; Look.now = key;
+    const s = S ? S.settings : {}, tint = s.seasons ? ["#5980ad","","#34866e","#bb623d"][Math.floor(((new Date().getMonth()+1)%12)/3)] : /^#[0-9a-f]{6}$/i.test(s.tint) ? s.tint : '', f = FONTS[s.font] || FONTS.elegant, key = [dark, tint, s.font].join(); if (key === Look.now) return; Look.now = key;
     const r = document.documentElement; Look.VARS.forEach(v => r.style.removeProperty('--' + v)); ['--head', '--hw', '--hk'].forEach((v, i) => r.style.setProperty(v, f[i + 1]));
     if (!tint) return; const css = getComputedStyle(r), base = Object.fromEntries(Look.VARS.map(v => [v, css.getPropertyValue('--' + v).trim()])), out = Look.turn(base, tint, dark); for (const v in out) r.style.setProperty('--' + v, out[v]);
   }
 };
+
+export {TINTS,Look,FONTS}
