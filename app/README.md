@@ -1,46 +1,75 @@
 # Bloom
 
-A private yearly planner that works as a website and as an app on iPhone, Android and computers. Plain HTML, CSS and JavaScript, with no build step. Accounts and syncing are optional and use Supabase.
+Bloom uses React 19 for the website and the installable Progressive Web App (PWA). Both use the same planner, CSS, artwork and offline storage. The phone version installs from the browser. This project does not produce native App Store or Play Store binaries.
 
-## Run it
+## Hosting
 
-Open `index.html`, or serve the folder:
+Production uses Netlify for the web app and scheduled functions, and Supabase for accounts and sync. See the [phone and account guide](../Set%20up%20accounts%20and%20phones.md) to set up a separate installation.
 
-    npx serve .
+## Run locally
 
-## Deploy it
+Use Node.js 22 or newer. From this directory, run
 
-**Publish this `app` folder only.** Your plan and backup files hold personal details, so never add them here or commit them.
+    npm ci
+    npm run build
 
-- **Vercel:** run `npx vercel` inside this folder. Choose "Other" as the framework and leave the build command empty.
-- **GitHub Pages:** push the contents of this folder to a repository, then turn on Pages for the main branch.
+Open `index.html` or use your existing private launcher. Rebuild after changing the source or Supabase settings. The compiled script lives in `build/bloom.js` so the launcher can still use the original file path.
 
-Then open the site, choose **Open my plan or backup**, and pick your plan file. On a phone, use **Add to Home Screen** first and load the file from inside the installed app.
+For development, run `npm run dev` and open [Bloom on localhost](http://127.0.0.1:5173). The server rebuilds changes. Refresh the browser to see them. Stop the server before preparing a production release.
 
-## Accounts and syncing
+Browsers keep data separate for local files, localhost and hosted sites. Download a backup from Settings before changing addresses. On another device, sign in to a configured account or choose **Open my plan or backup**. On a phone, install first and import inside the installed app.
 
-Run `server/supabase.sql` in a Supabase project, then put its URL and publishable key in `js/config.js`. With those empty, Bloom works on one device without accounts.
+## Test
 
-- The planner is always saved on the device first (localStorage, photos in IndexedDB), so it works offline.
-- When logged in, changes are merged item by item with the copy in the account (`merge3` in `js/store.js`).
-- Row level security means each account can reach only its own rows.
-- `connect-src` in `index.html` allows only `*.supabase.co`. Change it if you use another address.
+Run `npm test` to build and run the Playwright test with a temporary profile and synthetic data. It checks planner creation, form validation, task completion, water tracking, backup and restore, all routes, phone navigation, journal search and offline reopening. On macOS it detects Google Chrome. Elsewhere set `CHROME_PATH` to the browser executable or run `npx playwright install chromium` first.
 
-## Where things live
+## Automatic deployment
 
-| File | What it does |
+Every push to `main` triggers the linked Netlify project. The root [netlify.toml](../netlify.toml) uses Node 22, installs the locked dependencies with `npm ci` and runs `npm run test:ci` before it builds. The production build requires a Supabase URL and publishable key. If a check or build fails, the previous deploy stays live.
+
+Only `app/dist` is served as static files. Netlify bundles the handlers in `app/netlify/functions` separately. Database changes in `server/supabase.sql` need to be applied to Supabase separately. Keep private data, backups and service credentials out of Git.
+
+To verify a release, compare the commit under Netlify **Deploys** with `git rev-parse HEAD`. Open the site or reopen the installed app while online to pick up the new version.
+
+## Code map
+
+| Location | Purpose |
 |---|---|
-| `js/store.js` | Saved data and every calculated number |
-| `js/config.js` | Address and public key of the account database |
-| `js/cloud.js` | Accounts and syncing |
-| `js/look.js` | Each person's own colours |
-| `js/pages.js` | One function per page |
-| `js/actions.js` | What each button does |
-| `js/art.js` | Illustrations and icons |
-| `js/water.js` | The glass of water |
-| `js/motion.js` | Drifting petals, tilting pictures, counting numbers |
-| `js/sync.js` | Steps, distance and Move from an iPhone Shortcut |
-| `js/ui.js` | Forms, charts, messages, petals |
-| `css/app.css` | Colours at the top, then layout |
+| `js/main.jsx`, `js/routes.js` | React entry point, navigation and hash routes |
+| `js/views/` | Planner pages and shared rows |
+| `js/widgets.jsx`, `js/ui.jsx` | Controls, charts, forms, dialogs and notifications |
+| `js/actions.jsx` | Edits, backup, restore and settings |
+| `js/store.js` | Local storage, photos, calculations and merging |
+| `js/cloud.js`, `js/Account.jsx` | Optional Supabase accounts and sync |
+| `js/sync.js`, `js/Guide.jsx`, `js/water.js` | Health import, setup and water tracking |
+| `js/illustrations.jsx`, `js/art.js`, `js/look.js`, `js/motion.js` | Artwork, themes and animation |
+| `css/app.css` | Responsive styling |
+| `build.mjs`, `sw.js`, `manifest.webmanifest` | Build, offline caching and installation |
 
-After changing files, raise the number in `CACHE` in `sw.js`.
+## Add dates and set reminders
+
+On Home or College, select **Add assignment**, **Add quiz** or **Add exam**. **Bloom assistant** also accepts one instruction per line and works offline. It uses a local parser, so personal text stays in the app until you save a date to a synced account.
+
+    Algorithms quiz 12 February 2027 at 3 pm
+    BCSE206L assignment due tomorrow
+    Lab exam 18/03/2027 09:30
+
+Choose **Review dates**. Check the detected titles, dates and times, then save. Numeric dates are day first. If a year is omitted, the next occurrence is used. To move an item, try `Move Algorithms quiz to 15 February 2027`. The title must identify exactly one open item. Use the pencil for multi-day exams.
+
+Choose **Reminders** on Home or in Settings. In-app alerts run while Bloom is open. Device alerts require permission on each device. The [account and phone guide](../Set%20up%20accounts%20and%20phones.md) covers background delivery. Use **Export calendar alerts** for a snapshot that can be imported into your calendar. Changes in Bloom do not update an existing import.
+
+The schedule is shared between `js/schedule.js` and the Netlify worker. `js/Reminders.jsx` handles permission and preferences. `js/dateAssistant.js` handles dates. The three-way merge in `js/merge.js` preserves independent water pours made offline.
+
+## The daily overview
+
+The Home overview links to Study, Focus, Career, Health, Today and Insights. Hide it in Settings if you want a shorter Home page. The four new pages also appear under More on a phone.
+
+- **Study** combines planned grades with estimates for courses that have marks. Attendance starts with a 75% planning threshold that you can change for each course. Enter your existing totals before logging new classes. Grade boundaries and assessment weights are examples. Replace them with course-specific values. When the weighted College assignments cover 100% of the course, Bloom uses those weights. A manual DA total overrides automatic DA marks. Remaining FAT marks are rounded up to whole marks once all the internal components are known.
+- **Study planning** proposes 45-minute blocks between 8 am and 9 pm around classes, rest days and timed commitments. Untimed work stays flexible. The weekly plan looks a week beyond the planning window for upcoming deadlines. Exam mode uses a 21-day schedule and includes unrevised modules when the exam carries a matching course code. Look under Deadline clashes to prepare for a busy day further out. Check each proposal before accepting it.
+- **Bloom assistant** uses local rules. Ask for a weekly plan, two hours of priorities, exam mode, GPA, clashes, or a missed DSA session. Include a course code when entering a score such as “I scored 42/50 in CAT 1”. The hosted app can read English exam screenshots with Tesseract. It needs the OCR files on first use. Verify the text and use one event per line. For a local file launcher, paste the text.
+- **Focus** saves completed sessions with their subject. Return to Bloom after a background session to record it. Automatic rollover is opt-in and removes old times. The Sunday report in Focus and Insights includes the previous week for comparison.
+- **Career** tracks problems, revisions, GSoC, applications, companies and resume links. The optional profile summaries require the Netlify function. Opening Career checks them once per day. Changes to public counts do not change personal goal counters.
+- **Health** adds daily care, sleep patterns, workouts and routines. The period log stays in browser storage. It is omitted from backups and sync and cleared by logout. Other Health records are part of the planner.
+- **Garden** has an album, seasonal backgrounds, dated letters and an annual recap. The dates hide letters in the interface. The saved planner and backups contain the text.
+
+The disposable PostgreSQL test runs separately with `sh tests/database.sh` on macOS with PostgreSQL 16 tools available. It starts a temporary database with a private Unix socket and shuts it down on exit.

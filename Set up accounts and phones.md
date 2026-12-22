@@ -1,45 +1,37 @@
-# Set up accounts and phones
+# Set up Bloom on the web and phone
 
-You do this once. It takes two free websites: Supabase stores the accounts, and Netlify puts Bloom online.
+Bloom can run entirely on one device or sync a planner across devices using Supabase. Each installation has its own database and site address.
 
-## 1. Make the account database (Supabase)
+## Set up a deployment
 
-1. Go to supabase.com, sign up, and choose **New project**. Pick the region closest to you, and save the database password it gives you.
-2. Open **SQL Editor**, paste everything from `server/supabase.sql`, and press **Run**.
-3. Open **Authentication > Sign In / Providers > Email** and turn off **Confirm email**. Supabase's free email sender only writes to people on your own project, so a friend would never get the confirmation.
-4. Open **Settings > API Keys**. You need two things: the **Project URL** (it ends in `.supabase.co`) and the **publishable key** (it starts with `sb_publishable_`).
-5. Open `app/js/config.js` and paste them between the quotes:
+1. Create a Supabase project and run [the schema](server/supabase.sql) in the SQL editor. Keep email confirmation enabled and set the Auth site URL and allowed redirects to your own HTTPS address. Configure an email provider if people outside your project team will sign up.
+2. Connect Netlify to your repository with `main` as the production branch. Keep the repository root as the base directory. The [Netlify configuration](netlify.toml) defines the build, publish and function paths.
+3. Configure the production environment in Netlify. The browser receives `BLOOM_SUPABASE_URL`, `BLOOM_PUBLISHABLE_KEY` and `BLOOM_PUSH_PUBLIC`. The publishable key must begin with `sb_publishable_`.
+4. For background reminders, generate a VAPID key pair using the installed web-push library. Keep the key pair stable. Add `BLOOM_PUSH_CONTACT` and store `BLOOM_PUSH_PRIVATE` and `BLOOM_SERVICE_KEY` as Netlify production secrets. These last two values must stay out of the browser and repository.
+5. Push to `main` and check the resulting production deployment. Confirm that Netlify lists the reminder function with its five-minute schedule. Rebuild after changing production settings.
 
-       url: 'https://yourproject.supabase.co',
-       key: 'sb_publishable_...',
+## Move your planner
 
-The publishable key is safe to be public. Never use the **secret** key here.
+In the browser with the latest data, choose **Settings → Download backup**. Open the new address, select **open a plan file**, and choose the backup. Then select **Settings → Create account**, confirm your email and check for **Saved to your account**. Sign in to that account on the other device. Keep your backup private.
 
-## 2. Save your progress to your account
+A restore replaces the current plan across connected devices. Save a backup before restoring. Period logs remain on the original device. The password reset feature requires an email provider and is disabled by default.
 
-1. On your laptop, open Bloom the way you do now.
-2. Go to **Settings > Create account**. Everything you already have is saved to it.
-3. Wait until the menu says **Saved to your account**.
+## Install on your phone
 
-## 3. Put Bloom online (Netlify)
+- On iPhone, open the Netlify address in Safari, sign in to Netlify if prompted, then tap **Share → Add to Home Screen**. Open the new icon and **Log in** with your Bloom account.
+- On Android, open the Netlify address in Chrome, choose **Install app** or **Add to Home screen**, then sign in to the same account.
+- Check that your planner appears. Add a glass of water and confirm it reaches the other device using **Settings → Sync now**. Keep the original backup until you verify your data. An old Home Screen icon still opens the old address.
+- Offline edits sync after reconnecting. The iPhone steps Shortcut is described under **Health → How to set it up**.
 
-1. Go to app.netlify.com/drop and sign up.
-2. Drag the `app` folder onto the page. **Only the `app` folder**, because `private` holds your own plan.
-3. You get a web address. You can change its name in the site settings.
+## Reminders
 
-When something in `app` changes later, open the site in Netlify, go to **Deploys**, and drag the folder there again.
+In **Reminders**, choose **Enable device alerts** on each phone and allow notifications. On iPhone use the installed app. See [WebKit’s guide](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/). The scheduled function checks every five minutes. To test a one-hour warning, add a quiz 65 minutes ahead, wait for sync and close the app. Check for the reminder in about 5–10 minutes. Remove the test entry. Re-enable alerts after changing time zones.
 
-## 4. Phones
+## Shared bucket list, public profiles and widget
 
-- **iPhone:** open the address in Safari, tap **Share > Add to Home Screen**, open Bloom from the new icon and log in there.
-- **Android:** open the address in Chrome, tap the three dots, then **Install app**. Open it and choose **Create account** to start fresh.
+The shared list and widget need an active account and an internet connection. Your private backup covers your planner. The shared list is separate.
 
-After you have both joined, go back to **Authentication > Sign In / Providers** and turn off **Allow new users to sign up**, so strangers cannot use your database.
-
-## Good to know
-
-- **Passwords:** there is no "Forgot password" until you add your own email sender in Supabase and set `emails: true` in `config.js`. Save your passwords.
-- **Privacy:** in Bloom, each person sees only their own planner. Whoever owns the Supabase project can technically open the stored data, so tell your friend that.
-- **Offline:** Bloom works without internet and catches up when it is back.
-- **Long breaks:** Supabase pauses free projects that nobody uses for about a week. Your data stays, and you restart it from the Supabase website.
-- **Steps:** on iPhone they come from the Shortcut in **Health > How to set it up**. On Android they are typed in, because Android does not let websites read them.
+1. In **Bucket list → Our shared bucket list**, create a single-use invitation. Give the code privately to the other person. It expires in 24 hours. They sign into their own account and select **Join with code**. Refresh to see changes. Either person can delete the shared list for both accounts. Deleting either account removes the shared list.
+2. On the Netlify deployment, open **Career → Connect or refresh**. Enter only the public usernames you wish to check. The function retrieves public merged PRs and LeetCode totals. Service restrictions or rate limits can interrupt refresh. Manual records remain available. A static ZIP upload has no server functions.
+3. For the iPhone widget, install Scriptable. Download **Bloom.js** in **Settings → iPhone Home Screen widget**, then add its contents as a script called **Bloom**. Create the widget key in Bloom on the HTTPS site. Run the script once in Scriptable and paste the private setup text. Add a medium Scriptable widget to the Home Screen, then edit it and choose **Bloom**. iOS decides the actual refresh time.
+4. Keep the setup text private. It grants read access to water, daily totals and two upcoming deadline titles and dates. Use **Revoke widget access** in Settings to disable it. Replacing a key also invalidates its predecessor. The widget uses the time zone at pairing.

@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.mjs",
     "dev": "node build.mjs --serve",
-    "test": "npm run build && node --test tests/*.test.mjs"
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "test:ci": "node --test tests/academics.test.mjs tests/schedule.test.mjs tests/deployment.test.mjs"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",

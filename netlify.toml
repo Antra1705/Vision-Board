@@ -4,7 +4,7 @@
     if [ "$CI" = "true" ] || [ ! -d app/node_modules ]; then
       npm --prefix app ci --include=dev || exit 1
     fi
-    npm --prefix app run build
+    npm --prefix app run test:ci && npm --prefix app run build
   """
   publish = "app/dist"
   functions = "app/netlify/functions"
