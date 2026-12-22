@@ -536,3 +536,125 @@ test('account sync moves a local plan to an independent phone and merges offline
   await phone.waitForSelector('.hero');
   assert.equal(await phone.evaluate(water, 'bloom.v1'), 0.75);
 });
+
+test('mobile Google, email verification, recovery, and unrequested login links', async (t) => {
+  const { build } = await import('esbuild');
+  const { outputFiles } = await build({
+    entryPoints: ['js/main.jsx'],
+    bundle: true,
+    write: false,
+    format: 'iife',
+    define: {
+      'process.env.NODE_ENV': '"production"',
+      'process.env.BLOOM_SUPABASE_URL': '"https://sample.supabase.co"',
+      'process.env.BLOOM_PUBLISHABLE_KEY': '"sample-key"',
+      'process.env.BLOOM_PUSH_PUBLIC': '""',
+    },
+  });
+  const browser = await chromium.launch({ executablePath });
+  const server = await serve();
+  t.after(async () => {
+    await browser.close();
+    server.close();
+  });
+  const url = 'http://127.0.0.1:' + server.address().port + '/';
+  const email = 'person@example.org';
+  const page = await browser.newPage({
+    viewport: { width: 375, height: 812 },
+    serviceWorkers: 'block',
+    isMobile: true,
+  });
+  page.setDefaultTimeout(6000);
+  const proof = [],
+    errors = [];
+  let registrations = 0,
+    recoveries = 0,
+    updated = false;
+  page.on('pageerror', (err) => errors.push(err.message));
+  await page.route('**/*', async (route) => {
+    const req = route.request(),
+      u = new URL(req.url());
+    const respond = (json, status = 200) =>
+      route.fulfill({ json, status, headers: { 'Access-Control-Allow-Origin': '*' } });
+    if (u.pathname === '/build/bloom.js')
+      return route.fulfill({ body: outputFiles[0].text, contentType: 'text/javascript' });
+    if (u.pathname === '/.netlify/identity/settings')
+      return respond({ external: { email: true, google: true }, autoconfirm: false, disable_signup: false });
+    if (u.pathname === '/.netlify/identity/signup') {
+      registrations++;
+      assert.equal(req.postDataJSON().email, email);
+      return registrations === 1
+        ? respond({ email })
+        : respond({ msg: 'A user with this email address has already been registered' }, 400);
+    }
+    if (u.pathname === '/.netlify/identity/recover') {
+      recoveries++;
+      return respond({});
+    }
+    if (u.pathname === '/.netlify/identity/authorize') {
+      assert.equal(u.searchParams.get('provider'), 'google');
+      return route.fulfill({
+        status: 302,
+        headers: { location: url + '#access_token=google-test&refresh_token=other' },
+        body: '',
+      });
+    }
+    if (u.pathname === '/.netlify/functions/session') {
+      proof.push(req.postDataJSON());
+      return respond({ access_token: 'verified', refresh_token: 'refresh', user: { id: 'planner', email } });
+    }
+    if (u.origin === new URL(url).origin) return route.continue();
+    if (u.hostname !== 'sample.supabase.co') return route.abort();
+    if (u.pathname === '/auth/v1/user' && req.method() === 'PUT') {
+      updated =
+        req.headers().authorization === 'Bearer verified' &&
+        req.postDataJSON().password === 'new-test-password';
+      return respond({ id: 'planner', email });
+    }
+    return respond([]);
+  });
+  const click = (name) => page.getByRole('button', { name, exact: true }).click();
+  await page.goto(url + '#access_token=unsolicited');
+  await page.getByText('Start Google sign-in from Bloom on this device.').waitFor();
+  assert.equal(proof.length, 0);
+  await click('Create account');
+  assert.equal(await page.locator('#au-pass').count(), 0);
+  await page.fill('#au-email', email);
+  await click('Send link');
+  await page.getByText('Check your inbox').waitFor();
+  await page.goto(url + '#confirmation_token=confirm-test');
+  await page.locator('#au-new').waitFor();
+  assert.equal(page.url(), url);
+  await click('Cancel');
+  assert.equal(await page.evaluate(() => localStorage.getItem('bloom.session')), null);
+  await click('Log in');
+  await click('Forgot password?');
+  await page.fill('#au-email', email);
+  await click('Send link');
+  await page.getByText('Check your inbox').waitFor();
+  assert.equal(recoveries, 1);
+  await page.goto(url + '#recovery_token=recover-test');
+  await page.locator('#au-new').waitFor();
+  await click('Cancel');
+  await click('Log in');
+  await click('Continue with Google');
+  await page.getByText('Continue to Bloom').waitFor();
+  assert.equal(page.url(), url);
+  assert.equal(await page.evaluate(() => localStorage.getItem('bloom.session')), null);
+  await click('Cancel');
+  assert.deepEqual(proof, [
+    { type: 'signup', token: 'confirm-test' },
+    { type: 'recovery', token: 'recover-test' },
+    { type: 'google', token: 'google-test' },
+  ]);
+  await page.goto(url + '#confirmation_token=another-test');
+  await page.fill('#au-new', 'new-test-password');
+  await click('Save and log in');
+  await page.waitForSelector('#f-name');
+  assert.ok(updated);
+  assert.equal(
+    await page.evaluate(() => JSON.parse(localStorage.getItem('bloom.session')).user.email),
+    email,
+  );
+  assert.deepEqual(errors, []);
+});

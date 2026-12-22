@@ -4,7 +4,8 @@ import {CLOUD} from './config.js'
 import {$,toast,openForm} from './ui.jsx'
 import {S,normalise,replacePlanner,merge3,KEY,same,Photos} from './store.js'
 import {render} from './main.jsx'
-import {accountForm} from './Account.jsx'
+import {accountForm, checkEmail, finishLogin} from './Account.jsx'
+import {providers, googleLogin, sendVerification, fromIdentityLink, exchange} from './identity.js'
 import {ACT} from './actions.jsx'
 import {Sync} from './sync.js'
 
@@ -104,23 +105,65 @@ const Cloud = {
   why: e => Cloud.WHY[e.code] || (e instanceof TypeError || /abort|timeout/i.test(e.name) ? 'There is no connection right now. Try again in a moment.' : e.message),
   back: () => location.protocol.startsWith('http') ? '?redirect_to=' + encodeURIComponent(location.origin + location.pathname) : '',
 
-  form(mode) {
+  async form(mode) {
     if (hosted) { location.assign(signInPath); return; }
-    const form=accountForm(mode); if(!form)return; const {join,reset,d}=form;
-    $('.dlg-x', d).onclick = () => d.close(); if ($('#au-swap')) $('#au-swap').onclick = () => { d.close(); Cloud.form(join ? 'login' : 'join'); }; if ($('#au-lost')) $('#au-lost').onclick = () => { d.close(); Cloud.form('reset'); }; if ($('#au-see')) $('#au-see').onchange = e => { $('#au-pass').type = e.target.checked ? 'text' : 'password'; };
-    $('form', d).onsubmit = async ev => {
-      ev.preventDefault(); const email = $('#au-email').value.trim(), password = reset ? '' : $('#au-pass').value, err = $('#au-err'), b = $('.foot .btn', d); err.textContent = '';
-      if (!/^\S+@\S+\.\S+$/.test(email)) return void (err.textContent = 'Enter your email address.'); if (!reset && (join ? password.length < 8 : !password)) return void (err.textContent = join ? 'Use at least 8 characters.' : 'Enter your password.');
-      b.disabled = true; b.textContent = 'One moment…';
-      try {
-        if (reset) { await Cloud.call('/auth/v1/recover' + Cloud.back(), { method: 'POST', body: { email } }); d.close(); return toast('If that account exists, a link is on its way.'); }
-        const r = await Cloud.call(join ? '/auth/v1/signup' + Cloud.back() : '/auth/v1/token?grant_type=password', { method: 'POST', body: { email, password } });
-        if (!r.access_token) { d.close(); return toast('Check your email and open the link, then log in.'); }
-        const o = Cloud.meta().owner; if (S && o && o !== r.user.id) throw new Error("This device still holds someone else's planner. Log out from Settings first, then log in.");
-        Cloud.setSession(r); d.close(); await Cloud.arrive();
-      } catch (e) { err.textContent = Cloud.why(e); b.disabled = false; b.textContent = join ? 'Create account' : reset ? 'Send link' : 'Log in'; }
+    const methods = Cloud.on() ? await providers() : {};
+    if ($('#dlg').open) return;
+    const form = accountForm(mode, methods);
+    if (!form) return;
+    const { join, reset, verify, action, d } = form, element = $('form', d), err = $('#au-err',d);
+    const active = () => d.open && element.isConnected;
+    $('.dlg-x', d).onclick = () => d.close();
+    $('#au-swap').onclick = () => { d.close(); Cloud.form(join || reset ? 'login' : 'join'); };
+    if ($('#au-lost')) $('#au-lost').onclick = () => { d.close(); Cloud.form('reset'); };
+    if ($('#au-see')) $('#au-see').onchange = e => { $('#au-pass').type = e.target.checked ? 'text' : 'password'; };
+    if ($('#au-google')) $('#au-google').onclick = () => {
+      try { googleLogin(); } catch { err.textContent = 'Could not start Google sign-in. Please try again.'; }
     };
-    d.showModal(); $('#au-email').focus();
+    element.onsubmit = async ev => {
+      ev.preventDefault();
+      const email = $('#au-email').value.trim(), password = $('#au-pass')?.value, b = $('.foot .btn', d);
+      err.textContent = '';
+      if (!/^\S+@\S+\.\S+$/.test(email)) return void (err.textContent = 'Enter your email address.');
+      if (!reset && !verify && (join ? password.length < 8 : !password))
+        return void (err.textContent = join ? 'Use at least 8 characters.' : 'Enter your password.');
+      b.disabled = true;
+      b.textContent = 'One moment…';
+      try {
+        if (verify) {
+          await sendVerification(email);
+          if (active()) { d.close(); checkEmail(email); }
+          return;
+        }
+        if (reset) {
+          await Cloud.call('/auth/v1/recover' + Cloud.back(), {method:'POST', body:{email}});
+          if (active()) { d.close(); toast('If that account exists, a link is on its way.'); }
+          return;
+        }
+        const r = await Cloud.call(join ? '/auth/v1/signup' + Cloud.back() : '/auth/v1/token?grant_type=password',
+          { method: 'POST', body: { email, password } });
+        if (!active()) return;
+        if (!r.access_token) { d.close(); return toast('Check your email and open the link, then log in.'); }
+        await Cloud.accept(r);
+      } catch (e) {
+        err.textContent = Cloud.why(e);
+        b.disabled = false;
+        b.textContent = action;
+      }
+    };
+    d.showModal();
+    if (matchMedia('(pointer:fine)').matches) $('#au-email').focus();
+  },
+  checkAccount(user) {
+    const owner = Cloud.meta().owner || Cloud.session()?.user.id;
+    if (owner && owner !== user.id)
+      throw new Error('Log out of the current account before signing in to a different one.');
+  },
+  async accept(session) {
+    Cloud.checkAccount(session.user);
+    Cloud.setSession(session);
+    $('#dlg').close();
+    await Cloud.arrive();
   },
   /* First moments after logging in: bring the planner down, or save this one to the account. */
   async arrive() {
@@ -136,21 +179,47 @@ const Cloud = {
     if (S && Cloud.state !== 'expired') await Cloud.sync(); const safe = !S || (Cloud.state === 'saved' && !Cloud.dirty);
     openForm({ title: 'Log out of this device?', intro: safe ? 'Your planner is saved in your account. It will be removed from this device until you log in again.' : 'Some recent changes have not reached your account yet. Logging out now will lose them. Connect to the internet first, or download a backup.', fields: safe ? [] : [{ k: 'ok', l: 'Log out anyway and lose them', t: 'check' }], saveLabel: 'Log out', save: async o => { if (!safe && !o.ok) return toast('Still logged in.'); const s = Cloud.session(); await Cloud.clear(); if (hosted) { location.replace(s.signOut); return; } if (s) Cloud.call('/auth/v1/logout?scope=local', { method: 'POST', token: s.access_token }).catch(() => {}); } });
   },
-  leave() { openForm({ title: 'Delete your account?', intro: 'This deletes your account, your planner and your photos from every device. It cannot be undone. Download a backup first if you might want it.', fields: [{ k: 'ok', l: 'Type DELETE to confirm', req: 1 }], saveLabel: 'Delete my account', save: async o => { if (o.ok.toUpperCase() !== 'DELETE') return toast('Nothing was deleted.'); try { await Cloud.api('/rest/v1/rpc/delete_account', { method: 'POST', body: {} }); } catch (e) { return toast('Your account was not deleted. ' + Cloud.why(e)); } await Cloud.clear(); toast('Your account is deleted.'); } }); },
+  leave() { openForm({ title: 'Delete your account?', intro: 'This deletes your account, your planner and your photos from every device. It cannot be undone. Download a backup first if you might want it.', fields: [{ k: 'ok', l: 'Type DELETE to confirm', req: 1 }], saveLabel: 'Delete my account', save: async o => { if (o.ok.toUpperCase() !== 'DELETE') return toast('Nothing was deleted.'); try {
+      const profile = await Cloud.api('/auth/v1/user');
+      if (profile.app_metadata?.bloom_identity) await exchange('remove', Cloud.session().access_token);
+      await Cloud.api('/rest/v1/rpc/delete_account', { method: 'POST', body: {} }); } catch (e) { return toast('Your account was not deleted. ' + Cloud.why(e)); } await Cloud.clear(); toast('Your account is deleted.'); } }); },
   password() { openForm({ title: 'Choose a new password', fields: [{ k: 'p', l: 'New password, at least 8 characters', t: 'password', req: 1 }], save: async o => { if (o.p.length < 8) return toast('Use at least 8 characters. Your password was not changed.'); try { await Cloud.api('/auth/v1/user', { method: 'PUT', body: { password: o.p } }); toast('Your password is changed.'); } catch (e) { toast(Cloud.why(e)); } } }); },
 
-  /* Links in confirmation and reset emails come back with a session in the address. */
-  async fromLink() {
-    const h = new URLSearchParams(location.hash.slice(1)); if (!Cloud.on() || (!h.get('access_token') && !h.get('error_code'))) return; history.replaceState(null, '', location.pathname);
-    if (h.get('error_code')) return toast('That link has expired. Ask for a new one.');
-    try { const user = await Cloud.call('/auth/v1/user', { token: h.get('access_token') }); if (S && Cloud.meta().owner && Cloud.meta().owner !== user.id) return toast('Log out first, then open the link again.'); Cloud.setSession({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in'), user }); await Cloud.arrive(); if (h.get('type') === 'recovery') Cloud.password(); } catch (e) { toast(Cloud.why(e)); }
+  async fromLink(h) {
+    history.replaceState(null, '', location.pathname);
+    if (h.has('error') || h.has('error_code')) {
+      sessionStorage.removeItem('bloom.google');
+      return toast('Sign-in wasn’t completed. Try again or request a new link.');
+    }
+    try {
+      const emailLink = h.has('confirmation_token') || h.has('recovery_token');
+      // Existing Supabase verification and recovery links include an explicit type.
+      const direct = !emailLink && ['signup','recovery','magiclink','email_change'].includes(h.get('type'));
+      const session = direct ? {
+        access_token: h.get('access_token'), refresh_token: h.get('refresh_token'),
+        expires_in: +h.get('expires_in'),
+        user: await Cloud.call('/auth/v1/user', { token: h.get('access_token') }),
+      } : await fromIdentityLink(h);
+      Cloud.checkAccount(session.user);
+      if ($('#dlg').open) return toast('Close the open form and sign in again.');
+      finishLogin(session, emailLink || h.get('type') === 'recovery', () => Cloud.accept(session));
+    } catch (e) { toast(Cloud.why(e)); }
+  },
+  followLink() {
+    if (hosted || !Cloud.on()) return false;
+    const redirect = new URLSearchParams(location.hash.slice(1));
+    if (!['confirmation_token','recovery_token','access_token','error','error_code'].some(k=>redirect.has(k)))
+      return false;
+    Cloud.fromLink(redirect);
+    return true;
   },
   start() {
     if (!Cloud.on()) return;
-    const redirect = new URLSearchParams(location.hash.slice(1));
-    if (!hosted && (redirect.has('access_token') || redirect.has('error_code'))) Cloud.fromLink();
-    else if (Cloud.session() && Cloud.meta().owner !== Cloud.session().user.id) Cloud.arrive();
-    else Cloud.sync();
+    if (!hosted && !Cloud.session()) providers();
+    if (!Cloud.followLink()) {
+      if (Cloud.session() && Cloud.meta().owner !== Cloud.session().user.id) Cloud.arrive();
+      else Cloud.sync();
+    }
     setInterval(() => { if (!document.hidden) Cloud.sync(); }, 15000);
     document.addEventListener('visibilitychange', () => Cloud.sync()); addEventListener('online', () => Cloud.sync()); addEventListener('offline', () => Cloud.session() && Cloud.show('offline'));
     addEventListener('storage', e => { if (e.key === 'bloom.session' && !e.newValue !== !e.oldValue) location.reload(); });

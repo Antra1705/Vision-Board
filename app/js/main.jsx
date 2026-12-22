@@ -173,6 +173,7 @@ function render(fresh) {
 
 addEventListener('hashchange', () => {
   if ($('#dlg').open) $('#dlg').close();
+  Cloud.followLink();
   render();
 });
 function dispatchAction(e) {

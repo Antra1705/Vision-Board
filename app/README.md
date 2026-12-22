@@ -4,11 +4,11 @@ Bloom uses React 19 for the website and the installable Progressive Web App (PWA
 
 ## Hosting
 
-Production uses Netlify for the web app and scheduled functions, and Supabase for accounts and sync. See the [phone and account guide](../Set%20up%20accounts%20and%20phones.md) to set up a separate installation.
+Production uses Netlify for the web app, Google login, email verification and scheduled functions. Supabase manages account sessions, passwords and sync. See the [phone and account guide](../Set%20up%20accounts%20and%20phones.md) to set up a separate installation.
 
 ## Run locally
 
-Use Node.js 22 or newer. From this directory, run
+Use Node.js 22.12 or newer. From this directory, run
 
     npm ci
     npm run build
@@ -40,7 +40,7 @@ To verify a release, compare the commit under Netlify **Deploys** with `git rev-
 | `js/widgets.jsx`, `js/ui.jsx` | Controls, charts, forms, dialogs and notifications |
 | `js/actions.jsx` | Edits, backup, restore and settings |
 | `js/store.js` | Local storage, photos, calculations and merging |
-| `js/cloud.js`, `js/Account.jsx` | Optional Supabase accounts and sync |
+| `js/cloud.js`, `js/Account.jsx`, `js/identity.js`, `netlify/functions/session.mjs` | Google and email verification, account sessions and sync |
 | `js/sync.js`, `js/Guide.jsx`, `js/water.js` | Health import, setup and water tracking |
 | `js/illustrations.jsx`, `js/art.js`, `js/look.js`, `js/motion.js` | Artwork, themes and animation |
 | `css/app.css` | Responsive styling |

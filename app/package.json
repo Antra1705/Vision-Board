@@ -6,9 +6,10 @@
     "build": "node build.mjs",
     "dev": "node build.mjs --serve",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "test:ci": "node --test tests/academics.test.mjs tests/schedule.test.mjs tests/deployment.test.mjs"
+    "test:ci": "node --test tests/academics.test.mjs tests/schedule.test.mjs tests/deployment.test.mjs tests/session.test.mjs"
   },
   "dependencies": {
+    "@netlify/identity": "2.0.1",
     "@tesseract.js-data/eng": "^1.0.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
